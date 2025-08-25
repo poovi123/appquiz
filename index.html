@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAP Academy — Java Quiz</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Welcome Screen -->
+    <div id="screen-welcome" class="screen">
+        <div class="center">
+            <div class="card">
+                <h1>TAP Academy</h1>
+                <h2>Java Programming Quiz</h2>
+                <p>Test your Java knowledge with 5 questions covering fundamental concepts.</p>
+                <button class="btn" onclick="startQuiz()">Start Quiz</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="screen-quiz" class="screen hidden">
+        <div class="progress-area">
+            <div class="progress-text">Question <span id="current-question">1</span> of 5</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+        
+        <div class="center">
+            <div class="card">
+                <h2 id="question-text">Question will appear here</h2>
+                <div class="options" id="options-container">
+                    <!-- Options will be populated by JavaScript -->
+                </div>
+                <div id="feedback" class="feedback" aria-live="polite"></div>
+                <button class="btn" id="next-btn" onclick="nextQuestion()" style="display: none;">Next Question</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="screen-result" class="screen hidden">
+        <div class="center">
+            <div class="card">
+                <h1>Quiz Complete!</h1>
+                <div id="score-display">
+                    <div class="score-circle">
+                        <span id="final-score">0</span>
+                        <span class="score-total">/5</span>
+                    </div>
+                </div>
+                <div id="result-message"></div>
+                <button class="btn" onclick="restartQuiz()">Take Quiz Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz data
+        const questions = [
+            {
+                question: "Which of the following is NOT a primitive data type in Java?",
+                options: ["int", "String", "boolean", "char"],
+                correct: 1,
+                explanation: "String is a class in Java, not a primitive data type. The primitive types are byte, short, int, long, float, double, boolean, and char."
+            },
+            {
+                question: "What is the correct way to declare a constant in Java?",
+                options: ["const int x = 5;", "final int x = 5;", "constant int x = 5;", "static int x = 5;"],
+                correct: 1,
+                explanation: "In Java, constants are declared using the 'final' keyword. The 'const' keyword is reserved but not used."
+            },
+            {
+                question: "Which method is the entry point of a Java application?",
+                options: ["start()", "main()", "run()", "init()"],
+                correct: 1,
+                explanation: "The main() method with signature 'public static void main(String[] args)' is the entry point of any Java application."
+            },
+            {
+                question: "What does the 'static' keyword mean in Java?",
+                options: ["The variable cannot be changed", "The method belongs to the class rather than instance", "The method is private", "The variable is local to the method"],
+                correct: 1,
+                explanation: "The 'static' keyword means the member belongs to the class itself rather than to any specific instance of the class."
+            },
+            {
+                question: "Which of these is used for single-line comments in Java?",
+                options: ["/* */", "//", "<!-- -->", "#"],
+                correct: 1,
+                explanation: "In Java, '//' is used for single-line comments, while '/* */' is used for multi-line comments."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswer = null;
+
+        function startQuiz() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            currentQuestionIndex = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const question = questions[currentQuestionIndex];
+            document.getElementById('question-text').textContent = question.question;
+            document.getElementById('current-question').textContent = currentQuestionIndex + 1;
+            
+            // Update progress bar
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            
+            // Clear previous state
+            selectedAnswer = null;
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('next-btn').style.display = 'none';
+            
+            // Load options
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                optionDiv.innerHTML = `
+                    <input type="radio" id="option${index}" name="answer" value="${index}">
+                    <label for="option${index}">${option}</label>
+                `;
+                optionDiv.addEventListener('click', () => selectAnswer(index));
+                optionsContainer.appendChild(optionDiv);
+            });
+        }
+
+        function selectAnswer(answerIndex) {
+            if (selectedAnswer !== null) return; // Prevent multiple selections
+            
+            selectedAnswer = answerIndex;
+            const question = questions[currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+            const feedback = document.getElementById('feedback');
+            
+            // Mark selected option
+            document.getElementById(`option${answerIndex}`).checked = true;
+            
+            // Show correct/incorrect styling
+            options.forEach((option, index) => {
+                if (index === question.correct) {
+                    option.classList.add('correct');
+                } else if (index === answerIndex && index !== question.correct) {
+                    option.classList.add('incorrect');
+                }
+                // Disable all options
+                option.style.pointerEvents = 'none';
+            });
+            
+            // Update score and show feedback
+            if (answerIndex === question.correct) {
+                score++;
+                feedback.textContent = `Correct! ${question.explanation}`;
+                feedback.className = 'feedback correct';
+            } else {
+                feedback.textContent = `Incorrect. ${question.explanation}`;
+                feedback.className = 'feedback incorrect';
+            }
+            
+            // Show next button
+            document.getElementById('next-btn').style.display = 'inline-block';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+            
+            document.getElementById('final-score').textContent = score;
+            
+            const percentage = (score / questions.length) * 100;
+            let message = '';
+            
+            if (percentage >= 80) {
+                message = "Excellent! You have a strong understanding of Java fundamentals.";
+            } else if (percentage >= 60) {
+                message = "Good job! You have a solid grasp of Java basics with room for improvement.";
+            } else if (percentage >= 40) {
+                message = "Not bad! Consider reviewing Java fundamentals to strengthen your knowledge.";
+            } else {
+                message = "Keep studying! Java fundamentals need more practice.";
+            }
+            
+            document.getElementById('result-message').textContent = message;
+        }
+
+        function restartQuiz() {
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-welcome').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
